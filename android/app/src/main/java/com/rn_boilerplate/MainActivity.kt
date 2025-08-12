@@ -1,4 +1,4 @@
-package com.rn_boilerplate
+package com.anonymous.videorx
 
 import android.os.Bundle
 
