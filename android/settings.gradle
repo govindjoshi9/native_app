@@ -1,6 +1,16 @@
-pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
-plugins { id("com.facebook.react.settings") }
-extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://www.jitpack.io' }
+        maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
+    }
+    includeBuild('../node_modules/@react-native/gradle-plugin')
+}
+
+plugins {
+    id 'com.facebook.react.settings'
+}
+
 rootProject.name = 'rn_boilerplate'
 include ':app'
-includeBuild('../node_modules/@react-native/gradle-plugin')

@@ -15,11 +15,7 @@ const AuthStack = () => {
       <Stack.Screen name="ConsentPage" component={ConsentPage} />
         {/* <Stack.Screen name="WithoutConsent component /> */}
        <Stack.Screen name="AddDetails" component={AddDetails} />
-     {/* // <Stack.Screen name="loading"  /> */}
-
-      {/* <Stack.Screen name="Login" component={Login} /> */}
-      {/* <Stack.Screen name="Signup" component={Signup} />
-      <Stack.Screen name="OTPVerification" component={OTPVerification} /> */}
+        {/* <Stack.Screen name="loading"  /> */}
     </Stack.Navigator>
   );
 };

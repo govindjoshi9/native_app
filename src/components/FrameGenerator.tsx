@@ -1,173 +1,103 @@
-import React, { useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { WebView } from 'react-native-webview';
-import { captureRef } from 'react-native-view-shot';
+import React, { forwardRef, useImperativeHandle } from 'react';
+import { View, Image, Text, StyleSheet, ImageBackground } from 'react-native';
+import ViewShot from 'react-native-view-shot';
 
-interface FrameGeneratorProps {
-  backgroundImage: string;
-  profileImage: string;
-  name: string;
-  speciality: string;
-  phone: string;
-  onFrameGenerated: (framePath: string) => void;
+export type FrameGeneratorRef = {
+  captureFrame: () => Promise<string>;
+};
+
+interface Props {
+  profileImageUri: string;
+  doctorDetails: {
+    name: string;
+    speciality: string;
+    phone: string;
+  };
 }
 
-const FrameGenerator: React.FC<FrameGeneratorProps> = ({
-  backgroundImage,
-  profileImage,
-  name,
-  speciality,
-  phone,
-  onFrameGenerated
-}) => {
-  const webViewRef = useRef<WebView>(null);
-  const containerRef = useRef<View>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+const FrameGenerator = forwardRef<FrameGeneratorRef, Props>((props, ref) => {
+  const { profileImageUri, doctorDetails } = props;
+  const viewRef = React.useRef<View>(null);
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <style>
-        @font-face {
-          font-family: 'Inter';
-          src: url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        }
-        * {
-          font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-        }
-        body {
-          margin: 0;
-          padding: 0;
-          width: 1920px;
-          height: 1080px;
-          overflow: hidden;
-        }
-        .frame-container {
-          width: 1920px;
-          height: 1080px;
-          position: relative;
-          font-family: Inter, sans-serif;
-          overflow: hidden;
-        }
-        .bg-image {
-          position: absolute;
-          width: 1920px;
-          height: 1080px;
-          top: 0;
-          left: 0;
-          z-index: -1;
-        }
-        .profile-image {
-          position: absolute;
-          width: 586px;
-          height: 838px;
-          top: 136px;
-          left: 148px;
-          border-radius: 280px;
-          object-fit: cover;
-          object-position: center;
-          z-index: 2;
-        }
-        .text-overlay {
-          position: absolute;
-          top: 525px;
-          left: 840px;
-          color: #FFFFFF;
-          font-weight: 700;
-          line-height: 1.3;
-        }
-        .name {
-          font-size: 56px;
-          margin: 0;
-          text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-        }
-        .speciality {
-          font-size: 36px;
-          margin: 5px 0;
-          text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-        }
-        .phone {
-          font-size: 34px;
-          margin: 0;
-          text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-        }
-      </style>
-    </head>
-    <body>
-      <div class="frame-container">
-        <img src="${backgroundImage}" class="bg-image" crossorigin="anonymous" />
-        <img src="${profileImage}" class="profile-image" />
-        <div class="text-overlay">
-          <p class="name">Dr. ${name}</p>
-          <p class="speciality">${speciality}</p>
-          <p class="phone">${phone}</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
-
-  const handleLoad = () => {
-    setIsLoaded(true);
-    // Wait a bit for images to load, then capture
-    setTimeout(() => {
-      captureFrame();
-    }, 1000);
-  };
-
-  const captureFrame = async () => {
-    try {
-      if (containerRef.current && isLoaded) {
-        const result = await captureRef(containerRef, {
+  useImperativeHandle(ref, () => ({
+    captureFrame: async () => {
+      if (viewRef.current) {
+        return await ViewShot.captureRef(viewRef.current, {
           format: 'png',
-          quality: 1,
+          quality: 1.0,
           result: 'tmpfile',
-          fileName: 'frame'
         });
-        
-        onFrameGenerated(result);
       }
-    } catch (error) {
-      console.error('Error capturing frame:', error);
-    }
-  };
+      throw new Error('View not ready for capture');
+    },
+  }));
 
   return (
-    <View ref={containerRef} style={styles.container}>
-      <WebView
-        ref={webViewRef}
-        source={{ html: htmlContent }}
-        style={styles.webview}
-        onLoad={handleLoad}
-        javaScriptEnabled={true}
-        domStorageEnabled={true}
-        startInLoadingState={true}
-        scalesPageToFit={false}
-        scrollEnabled={false}
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-      />
+    <View ref={viewRef} style={styles.container} collapsable={false}>
+      <ImageBackground
+        source={require('../assets/images/photo.png')}
+        style={styles.bg}
+        resizeMode="cover">
+        <Image
+          source={{ uri: profileImageUri.replace(/^file:\/\//, '') }}
+          style={styles.profile}
+          resizeMode="cover"
+        />
+        <View style={styles.textContainer}>
+          <Text style={styles.name}>Dr. {doctorDetails.name}</Text>
+          <Text style={styles.speciality}>{doctorDetails.speciality}</Text>
+          <Text style={styles.phone}>{doctorDetails.phone}</Text>
+        </View>
+      </ImageBackground>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {
     width: 1920,
     height: 1080,
-    overflow: 'hidden',
     position: 'absolute',
-    top: -9999, // Hide off-screen
+    left: -9999,
+    top: -9999,
   },
-  webview: {
+  bg: {
     width: 1920,
     height: 1080,
-    backgroundColor: 'transparent',
+  },
+  profile: {
+    position: 'absolute',
+    left: 148,
+    top: 136,
+    width: 586,
+    height: 838,
+    borderRadius: 280,
+  },
+  textContainer: {
+    position: 'absolute',
+    left: 840,
+    top: 525,
+  },
+  name: {
+    fontFamily: 'Inter-Bold',
+    fontSize: 56,
+    color: '#FFFFFF',
+    lineHeight: 56 * 1.3,
+    marginBottom: 5,
+  },
+  speciality: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 36,
+    color: '#FFFFFF',
+    lineHeight: 36 * 1.3,
+    marginBottom: 5,
+  },
+  phone: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 34,
+    color: '#FFFFFF',
+    lineHeight: 34 * 1.3,
   },
 });
 
-export default FrameGenerator; 
+export default FrameGenerator;
